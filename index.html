@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ແບບທົດສອບ: ທັກສະການນຳໃຊ້ Google Gemini</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;600;700&display=swap');
+        body { font-family: 'Noto Sans Lao', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-blue-50 min-h-screen flex items-center justify-center p-4">
+
+    <div id="quiz-container" class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden p-6 md:p-8">
+        
+        <!-- Header / Progress -->
+        <div id="quiz-header" class="mb-6">
+            <h1 class="text-2xl font-bold text-gray-800 mb-2 text-center">ແບບທົດສອບ: Google Gemini</h1>
+            <div class="flex justify-between text-sm text-gray-500 mb-2">
+                <span id="question-progress">ຂໍ້ທີ 1 / 10</span>
+                <span id="score-display">ຄະແນນ: 0</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 10%"></div>
+            </div>
+        </div>
+
+        <!-- Question Area -->
+        <div id="question-area" class="fade-in">
+            <h2 id="question-text" class="text-xl font-semibold text-gray-800 mb-6 line-height-relaxed"></h2>
+            
+            <div id="options-container" class="space-y-3">
+                <!-- Options will be generated here by JS -->
+            </div>
+        </div>
+
+        <!-- Feedback Area (Hidden initially) -->
+        <div id="feedback-area" class="hidden mt-6 p-4 rounded-lg text-sm fade-in">
+            <p id="feedback-message" class="font-bold mb-1"></p>
+            <p id="feedback-rationale" class="text-gray-700"></p>
+            <button id="next-btn" class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-200">
+                ຂໍ້ຕໍ່ໄປ <span aria-hidden="true">&rarr;</span>
+            </button>
+        </div>
+
+        <!-- Results Area (Hidden initially) -->
+        <div id="result-area" class="hidden text-center fade-in py-8">
+            <div class="text-6xl mb-4">🏆</div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">ສຳເລັດການທົດສອບ!</h2>
+            <p class="text-gray-600 mb-6">ທ່ານເຮັດແບບທົດສອບສຳເລັດແລ້ວ ນີ້ຄືຄະແນນຂອງທ່ານ:</p>
+            <div class="inline-block bg-blue-100 border border-blue-200 rounded-xl px-8 py-6 mb-8">
+                <p id="final-score" class="text-5xl font-bold text-blue-600">0 / 10</p>
+            </div>
+            <p id="result-message" class="text-lg font-medium text-gray-700 mb-8"></p>
+            <button onclick="restartQuiz()" class="bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-lg transition duration-200">
+                ເລີ່ມເຮັດໃໝ່ອີກຄັ້ງ
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                question: "Google Gemini ແມ່ນຫຍັງ?",
+                options: [
+                    "ໂມເດລພາສາຂະໜາດໃຫຍ່ (LLM) ແລະ AI ທີ່ສາມາດໂຕ້ຕອບໄດ້ໃນຫຼາຍຮູບແບບ",
+                    "ໂປຣແກຣມສຳລັບແປພາສາເທົ່ານັ້ນ",
+                    "ລະບົບປະຕິບັດການ (OS) ສຳລັບໂທລະສັບມືຖືຮຸ່ນໃໝ່",
+                    "ຖານຂໍ້ມູນຄລາວ (Cloud Database) ສຳລັບເກັບຮູບພາບ"
+                ],
+                answer: 0,
+                rationale: "Gemini ເປັນເຕັກໂນໂລຊີ AI ທີ່ພັດທະນາໂດຍ Google ເຊິ່ງສາມາດເຂົ້າໃຈພາສາ, ຮູບພາບ, ສຽງ ແລະ ໂຕ້ຕອບກັບມະນຸດໄດ້ຢ່າງເປັນທຳມະຊາດ."
+            },
+            {
+                question: "ຄຳວ່າ 'Prompt Engineering' ໝາຍເຖິງຫຍັງໃນການນຳໃຊ້ AI?",
+                options: [
+                    "ການຂຽນໂຄດ (Coding) ເພື່ອສ້າງ AI ຕົວໃໝ່ຂຶ້ນມາ",
+                    "ການສ້ອມແປງລະບົບເຊີບເວີ (Server) ຂອງ Google",
+                    "ທັກສະໃນການອອກແບບ ແລະ ຂຽນຄຳສັ່ງເພື່ອໃຫ້ AI ຕອບກັບມາໄດ້ກົງກັບຄວາມຕ້ອງການທີ່ສຸດ",
+                    "ການແປພາສາຄຳສັ່ງຈາກພາສາອັງກິດເປັນພາສາລາວ"
+                ],
+                answer: 2,
+                rationale: "Prompt ຄື 'ຄຳສັ່ງ' ສ່ວນ Engineering ຄືການວາງໂຄງສ້າງຢ່າງມີຫຼັກການ ເພື່ອດຶງເອົາສັກກະຍະພາບສູງສຸດຂອງ AI ອອກມາ."
+            },
+            {
+                question: "ຄວາມສາມາດແບບ 'Multimodal' ຂອງ Gemini ໝາຍຄວາມວ່າແນວໃດ?",
+                options: [
+                    "ສາມາດເວົ້າໄດ້ຫຼາຍພາສາໃນເວລາອັນດຽວກັນ",
+                    "ສາມາດຮັບຮູ້ ແລະ ປະມວນຜົນຂໍ້ມູນໄດ້ຫຼາຍຮູບແບບ ເຊັ່ນ: ຂໍ້ຄວາມ, ຮູບພາບ, ສຽງ ແລະ ວິດີໂອ",
+                    "ສາມາດໃຊ້ງານໄດ້ຫຼາຍຄົນພ້ອມກັນໃນບັນຊີດຽວ",
+                    "ສາມາດເຊື່ອມຕໍ່ອິນເຕີເນັດໄດ້ໄວກວ່າປົກກະຕິ"
+                ],
+                answer: 1,
+                rationale: "Multimodal (ຫຼາຍຮູບແບບ) ໝາຍເຖິງຄວາມສາມາດໃນການເຂົ້າໃຈ ແລະ ເຊື່ອມໂຍງຂໍ້ມູນຈາກຫຼາຍສື່ເຂົ້າຫາກັນໄດ້ຄືກັບມະນຸດ."
+            },
+            {
+                question: "ການເລີ່ມຕົ້ນຄຳສັ່ງດ້ວຍປະໂຫຍກວ່າ 'ຈົ່ງເຮັດໜ້າທີ່ເປັນນັກກາລະຕະຫຼາດມືອາຊີບ...' ມີປະໂຫຍດແນວໃດ?",
+                options: [
+                    "ເຮັດໃຫ້ AI ຕອບໄວຂຶ້ນກວ່າການຖາມປົກກະຕິ",
+                    "ເປັນການປົດລັອກຟີເຈີລັບຂອງ Gemini",
+                    "ເຮັດໃຫ້ AI ບໍ່ໃຊ້ຂໍ້ມູນຈາກອິນເຕີເນັດ",
+                    "ຊ່ວຍກຳນົດບົດບາດ (Role) ໃຫ້ AI ຕອບຄຳຖາມດ້ວຍມຸມມອງ ແລະ ພາສາທີ່ເໝາະສົມກັບອາຊີບນັ້ນ"
+                ],
+                answer: 3,
+                rationale: "ການມອບໝາຍບົດບາດ (Role Prompting) ຊ່ວຍໃຫ້ AI ປັບໂທນສຽງ, ຄຳສັບ ແລະ ວິທີຄິດໃຫ້ເຂົ້າກັບສະຖານະການທີ່ເຮົາຕ້ອງການໄດ້."
+            },
+            {
+                question: "ຖ້າຕ້ອງການໃຫ້ Gemini ອ່ານ ແລະ ສະຫຼຸບຂໍ້ມູນຈາກອີເມວໃນ Gmail ຂອງທ່ານ, ທ່ານຄວນເຮັດແນວໃດ?",
+                options: [
+                    "ເປີດໃຊ້ງານ Gemini Extensions ສຳລັບ Google Workspace ເພື່ອໃຫ້ມັນເຂົ້າເຖິງຂໍ້ມູນໄດ້",
+                    "ກັອບປີ້ທຸກອີເມວໄປວາງໃນຊ່ອງແຊັດຂອງ Gemini ເທົ່ານັ້ນ",
+                    "ດາວໂຫລດອີເມວເປັນໄຟລ໌ PDF ແລ້ວສົ່ງໃຫ້ພະນັກງານ Google",
+                    "Gemini ບໍ່ສາມາດເຮັດວຽກຮ່ວມກັບ Gmail ໄດ້"
+                ],
+                answer: 0,
+                rationale: "Extensions ອະນຸຍາດໃຫ້ Gemini ເຊື່ອມຕໍ່ຢ່າງປອດໄພກັບແອັບຕ່າງໆຂອງ Google ເຊັ່ນ: Gmail, Drive, ແລະ Docs ເພື່ອດຶງຂໍ້ມູນມາຊ່ວຍວຽກທ່ານ."
+            },
+            {
+                question: "ເຕັກນິກການຂຽນ Prompt ແບບ 'Few-Shot Prompting' ແມ່ນຫຍັງ?",
+                options: [
+                    "ການຖາມຄຳຖາມສັ້ນໆພຽງ 2-3 ຄຳ ເພື່ອປະຢັດເວລາ",
+                    "ການໃຫ້ຕົວຢ່າງຄຳຕອບທີ່ຖືກຕ້ອງ 1-2 ຕົວຢ່າງ ໄປພ້ອມກັບຄຳສັ່ງ ເພື່ອໃຫ້ AI ເຮັດຕາມຮູບແບບນັ້ນ",
+                    "ການໃຫ້ AI ສ້າງຮູບພາບຂຶ້ນມາຫຼາຍໆຮູບພ້ອມກັນ",
+                    "ການຈຳກັດໃຫ້ AI ຕອບພຽງແຕ່ 2-3 ປະໂຫຍກເທົ່ານັ້ນ"
+                ],
+                answer: 1,
+                rationale: "ການໃຫ້ 'ຕົວຢ່າງ' ຊ່ວຍໃຫ້ AI ເຂົ້າໃຈຮູບແບບ (Pattern), ໂທນສຽງ ແລະ ວິທີການຕອບທີ່ເຮົາຕ້ອງການໄດ້ຊັດເຈນທີ່ສຸດ."
+            },
+            {
+                question: "ເມື່ອ AI ໃຫ້ຂໍ້ມູນທີ່ເບິ່ງຄືວ່າຈະຖືກຕ້ອງ ແຕ່ຄວາມຈິງແລ້ວເປັນຂໍ້ມູນທີ່ມັນສ້າງຂຶ້ນມາເອງ ແລະ ຜິດພາດ, ສິ່ງນີ້ເອີ້ນວ່າຫຍັງ?",
+                options: [
+                    "AI Optimization",
+                    "Machine Learning",
+                    "AI Hallucination",
+                    "Prompt Engineering"
+                ],
+                answer: 2,
+                rationale: "Hallucination (ອາການພາບຫຼອນ) ຄືຄຳສັບທີ່ໃຊ້ໃນວົງການ AI ເມື່ອໂມເດລພາສາປັ້ນແຕ່ງເລື່ອງລາວ ຫຼື ຂໍ້ມູນທີ່ບໍ່ເປັນຄວາມຈິງຂຶ້ນມາຢ່າງໜ້າເຊື່ອຖື."
+            },
+            {
+                question: "ຂໍ້ໃດລຸ່ມນີ້ຄືສິ່ງທີ່ 'ບໍ່ຄວນເຮັດເດັດຂາດ' ເວລາໃຊ້ງານ AI ສາທາລະນະ ແບບປົກກະຕິ?",
+                options: [
+                    "ຖາມໃຫ້ AI ຊ່ວຍອະທິບາຍໂຄດ (Code) ທີ່ບໍ່ເຂົ້າໃຈ",
+                    "ໃຫ້ AI ຊ່ວຍຄິດໄອເດຍສຳລັບການຈັດງານລ້ຽງປີໃໝ່",
+                    "ຂໍໃຫ້ AI ຊ່ວຍສະຫຼຸບຂ່າວສານປະຈຳວັນ",
+                    "ໃສ່ຂໍ້ມູນທີ່ເປັນຄວາມລັບຂອງອົງກອນ ຫຼື ຂໍ້ມູນສ່ວນຕົວທີ່ສຳຄັນລົງໄປໃນຄຳສັ່ງ"
+                ],
+                answer: 3,
+                rationale: "ລະບົບ AI ສາທາລະນະອາດນຳເອົາຂໍ້ມູນທີ່ທ່ານພິມໄປໃຊ້ໃນການຝຶກຝົນໂມເດລຕໍ່ໄປ, ເຊິ່ງອາດເຮັດໃຫ້ຂໍ້ມູນຄວາມລັບຮົ່ວໄຫຼໄດ້."
+            },
+            {
+                question: "ການສັ່ງໃຫ້ AI 'ຈົ່ງອະທິບາຍວິທີຄິດເທື່ອລະຂັ້ນຕອນ' ຈະຊ່ວຍແກ້ໄຂບັນຫາຫຍັງໄດ້ດີທີ່ສຸດ?",
+                options: [
+                    "ຊ່ວຍໃຫ້ AI ສ້າງຮູບພາບໄດ້ງາມຂຶ້ນ",
+                    "ຊ່ວຍໃຫ້ AI ແປພາສາໄດ້ໄວຂຶ້ນ 2 ເທົ່າ",
+                    "ຊ່ວຍໃຫ້ AI ແກ້ໄຂໂຈດຄະນິດສາດ ຫຼື ບັນຫາທີ່ຊັບຊ້ອນໄດ້ຖືກຕ້ອງຫຼາຍຂຶ້ນ",
+                    "ຊ່ວຍໃຫ້ AI ບໍ່ໃຊ້ພະລັງງານແບັດເຕີຣີຫຼາຍເກີນໄປ"
+                ],
+                answer: 2,
+                rationale: "ເຕັກນິກນີ້ເອີ້ນວ່າ Chain-of-Thought ເຊິ່ງຊ່ວຍບັງຄັບໃຫ້ AI ແຍກແຍະບັນຫາອອກເປັນພາກສ່ວນຍ່ອຍໆ ເຮັດໃຫ້ຫຼຸດຜ່ອນໂອກາດໃນການຕອບຜິດພາດ."
+            },
+            {
+                question: "ທ່ານສາມາດອັບໂຫລດໄຟລ໌ປະເພດໃດແດ່ໃຫ້ Gemini ເພື່ອໃຫ້ມັນວິເຄາະຂໍ້ມູນ?",
+                options: [
+                    "ອັບໂຫລດໄດ້ສະເພາະຮູບພາບເທົ່ານັ້ນ (.JPG, .PNG)",
+                    "ອັບໂຫລດໄດ້ສະເພາະໄຟລ໌ສຽງເທົ່ານັ້ນ (.MP3)",
+                    "ບໍ່ສາມາດອັບໂຫລດໄຟລ໌ໃດໆໄດ້ເລີຍ, ຕ້ອງພິມຂໍ້ຄວາມເທົ່ານັ້ນ",
+                    "ໄຟລ໌ເອກະສານ (PDF, Word), ໄຟລ໌ຕາຕະລາງ (Excel, CSV) ແລະ ຮູບພາບ"
+                ],
+                answer: 3,
+                rationale: "Gemini ສາມາດອ່ານຂໍ້ຄວາມຈາກເອກະສານຍາວໆ, ວິເຄາະໂຕເລກໃນຕາຕະລາງ ແລະ ເຂົ້າໃຈລາຍລະອຽດພາຍໃນຮູບພາບໄດ້."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const questionProgress = document.getElementById('question-progress');
+        const progressBar = document.getElementById('progress-bar');
+        const scoreDisplay = document.getElementById('score-display');
+        const feedbackArea = document.getElementById('feedback-area');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const feedbackRationale = document.getElementById('feedback-rationale');
+        const nextBtn = document.getElementById('next-btn');
+        
+        const quizHeader = document.getElementById('quiz-header');
+        const questionArea = document.getElementById('question-area');
+        const resultArea = document.getElementById('result-area');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const resultMessage = document.getElementById('result-message');
+
+        function loadQuestion() {
+            answered = false;
+            feedbackArea.classList.add('hidden');
+            
+            // Re-trigger animation
+            questionArea.classList.remove('fade-in');
+            void questionArea.offsetWidth; // trigger reflow
+            questionArea.classList.add('fade-in');
+
+            const q = quizData[currentQuestion];
+            questionText.innerText = `${currentQuestion + 1}. ${q.question}`;
+            questionProgress.innerText = `ຂໍ້ທີ ${currentQuestion + 1} / ${quizData.length}`;
+            progressBar.style.width = `${((currentQuestion + 1) / quizData.length) * 100}%`;
+
+            optionsContainer.innerHTML = '';
+            q.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-4 border-2 border-gray-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-colors duration-200 focus:outline-none';
+                btn.innerHTML = `<div class="flex items-center"><span class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center mr-3 font-bold text-gray-600">${String.fromCharCode(65 + index)}</span> <span>${option}</span></div>`;
+                btn.onclick = () => selectAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(selectedIndex, selectedBtn) {
+            if (answered) return;
+            answered = true;
+
+            const q = quizData[currentQuestion];
+            const isCorrect = selectedIndex === q.answer;
+            const allBtns = optionsContainer.children;
+
+            // Highlight answers
+            for (let i = 0; i < allBtns.length; i++) {
+                allBtns[i].classList.remove('hover:border-blue-500', 'hover:bg-blue-50', 'border-gray-200');
+                allBtns[i].style.cursor = 'default';
+                
+                if (i === q.answer) {
+                    allBtns[i].classList.add('border-green-500', 'bg-green-50', 'text-green-800');
+                    allBtns[i].querySelector('span').classList.replace('bg-gray-100', 'bg-green-200');
+                    allBtns[i].querySelector('span').classList.replace('text-gray-600', 'text-green-800');
+                } else if (i === selectedIndex && !isCorrect) {
+                    allBtns[i].classList.add('border-red-500', 'bg-red-50', 'text-red-800');
+                    allBtns[i].querySelector('span').classList.replace('bg-gray-100', 'bg-red-200');
+                    allBtns[i].querySelector('span').classList.replace('text-gray-600', 'text-red-800');
+                } else {
+                    allBtns[i].classList.add('opacity-50', 'border-gray-200');
+                }
+            }
+
+            // Show feedback
+            feedbackArea.classList.remove('hidden');
+            if (isCorrect) {
+                score++;
+                scoreDisplay.innerText = `ຄະແນນ: ${score}`;
+                feedbackArea.classList.replace('bg-red-100', 'bg-green-100') || feedbackArea.classList.add('bg-green-100');
+                feedbackMessage.innerHTML = '✅ ຖືກຕ້ອງ!';
+                feedbackMessage.className = 'font-bold mb-1 text-green-800';
+            } else {
+                feedbackArea.classList.replace('bg-green-100', 'bg-red-100') || feedbackArea.classList.add('bg-red-100');
+                feedbackMessage.innerHTML = '❌ ຜິດ!';
+                feedbackMessage.className = 'font-bold mb-1 text-red-800';
+            }
+            feedbackRationale.innerText = q.rationale;
+        }
+
+        nextBtn.onclick = () => {
+            currentQuestion++;
+            if (currentQuestion < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        };
+
+        function showResults() {
+            quizHeader.classList.add('hidden');
+            questionArea.classList.add('hidden');
+            feedbackArea.classList.add('hidden');
+            resultArea.classList.remove('hidden');
+
+            finalScoreDisplay.innerText = `${score} / ${quizData.length}`;
+            
+            let msg = "";
+            if (score === 10) msg = "ສຸດຍອດ! ທ່ານມີຄວາມຮູ້ລະດັບຊ່ຽວຊານ ພ້ອມລຸຍເຕັມທີ່!";
+            else if (score >= 7) msg = "ເກັ່ງຫຼາຍ! ທ່ານມີພື້ນຖານທີ່ດີຫຼາຍແລ້ວ ສຳລັບການໃຊ້ Gemini.";
+            else if (score >= 4) msg = "ດີຫຼາຍ! ທ່ານພໍມີພື້ນຖານຢູ່ແລ້ວ ມາຮຽນຮູ້ເຕັກນິກເພີ່ມເຕີມນຳກັນເລີຍ.";
+            else msg = "ບໍ່ຕ້ອງເປັນຫ່ວງ! ມື້ນີ້ພວກເຮົາຈະມາປູພື້ນຖານ ແລະ ຮຽນຮູ້ໄປພ້ອມກັນ.";
+            
+            resultMessage.innerText = msg;
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            scoreDisplay.innerText = `ຄະແນນ: 0`;
+            quizHeader.classList.remove('hidden');
+            questionArea.classList.remove('hidden');
+            resultArea.classList.add('hidden');
+            loadQuestion();
+        }
+
+        // Initialize
+        loadQuestion();
+    </script>
+</body>
+</html>
